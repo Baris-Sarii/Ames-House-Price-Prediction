@@ -79,7 +79,7 @@ Final tahmin **CatBoost** ile üretilir (`random_state=42`). Model seçimi şu a
 ## 🧬 Kod Kalitesi
 * **DRY Prensibi:** `helpers.py` sayesinde kod tekrarı azaltıldı.
 * **Modülerlik:** Keşif, yardımcı fonksiyonlar ve modelleme ayrı dosyalarda.
-* **Tekrarlanabilirlik:** `requirements.txt` içindeki sürümler sabitlenmiştir. Proje Python 3.12 ve bu sürümlerle test edildi. `pandas` 3.x ile çalışmaz (aykırı değer sınırlama adımı tam sayı sütunlara ondalık değer yazamaz), bu yüzden `pandas==2.3.3` kullanılır.
+* **Tekrarlanabilirlik:** `requirements.txt` içindeki sürümler sabitlenmiştir. Proje Python 3.12 ve bu sürümlerle test edildi. Kod ayrıca `pandas` 3.1.2 ile de çalışır ve her iki sürümde aynı tahmin dosyasını üretir. (pandas 3, metin sütunlarını `object` yerine `str` tipinde tutar ve tam sayı sütunlara ondalık değer yazmayı reddeder. `helpers.py` bu iki farkı karşılar.)
 
 ---
 

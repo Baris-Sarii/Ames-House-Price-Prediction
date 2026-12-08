@@ -7,20 +7,28 @@ from sklearn.model_selection import cross_val_score, GridSearchCV
 from sklearn.base import clone
 
 
+def is_text_column(series):
+    """
+    Sütun metin içeriyor mu? pandas 2'de metin sütunları 'object', pandas 3'te 'str' tipindedir.
+    Eskiden kullanılan `dtype == "O"` kontrolü pandas 3'te metin sütunlarını yakalamaz.
+    """
+    return pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)
+
+
 def grab_col_names(dataframe, cat_th=10, car_th=20):
     """
     Veri setindeki kategorik, numerik ve kategorik fakat kardinal değişkenleri ayırır.
     """
-    cat_cols = [col for col in dataframe.columns if dataframe[col].dtypes == "O"]
+    cat_cols = [col for col in dataframe.columns if is_text_column(dataframe[col])]
     num_but_cat = [col for col in dataframe.columns if
-                   dataframe[col].nunique() < cat_th and dataframe[col].dtypes != "O"]
+                   dataframe[col].nunique() < cat_th and not is_text_column(dataframe[col])]
     cat_but_car = [col for col in dataframe.columns if
-                   dataframe[col].nunique() > car_th and dataframe[col].dtypes == "O"]
+                   dataframe[col].nunique() > car_th and is_text_column(dataframe[col])]
 
     cat_cols = cat_cols + num_but_cat
     cat_cols = [col for col in cat_cols if col not in cat_but_car]
 
-    num_cols = [col for col in dataframe.columns if dataframe[col].dtypes != "O"]
+    num_cols = [col for col in dataframe.columns if not is_text_column(dataframe[col])]
     num_cols = [col for col in num_cols if col not in (num_but_cat + ["Id", "SalePrice", "is_train"])]
 
     return cat_cols, cat_but_car, num_cols
@@ -42,7 +50,7 @@ def rare_encoder(dataframe, rare_perc):
     Belirlenen eşik değerin (rare_perc) altında kalan sınıfları 'Rare' adı altında toplar.
     """
     temp_df = dataframe.copy()
-    rare_columns = [col for col in temp_df.columns if temp_df[col].dtypes == "O"
+    rare_columns = [col for col in temp_df.columns if is_text_column(temp_df[col])
                     and (temp_df[col].value_counts() / len(temp_df) < rare_perc).any(axis=None)]
 
     for r_col in rare_columns:
@@ -60,9 +68,9 @@ def quick_missing_imp(dataframe, num_method="median", cat_length=20, target="Sal
     variables_with_na = [col for col in dataframe.columns if dataframe[col].isnull().sum() > 0]
     for col in variables_with_na:
         if col == target: continue
-        if dataframe[col].dtype == "O" or dataframe[col].nunique() <= cat_length:
+        if is_text_column(dataframe[col]) or dataframe[col].nunique() <= cat_length:
             dataframe[col] = dataframe[col].fillna(dataframe[col].mode()[0])
-        elif dataframe[col].dtype != "O":
+        elif not is_text_column(dataframe[col]):
             dataframe[col] = dataframe[col].fillna(
                 dataframe[col].median() if num_method == "median" else dataframe[col].mean())
     return dataframe
@@ -85,8 +93,17 @@ def replace_with_thresholds(dataframe, col_name):
     Aykırı değerleri belirlenen thresholdlar ile baskılar.
     """
     low_limit, up_limit = outlier_thresholds(dataframe, col_name)
-    dataframe.loc[(dataframe[col_name] < low_limit), col_name] = low_limit
-    dataframe.loc[(dataframe[col_name] > up_limit), col_name] = up_limit
+    below = dataframe[col_name] < low_limit
+    above = dataframe[col_name] > up_limit
+    # Baskılanacak değer yoksa hiçbir şey yapma. pandas 3, maske boş olsa bile tam sayı
+    # sütuna ondalık limit yazmayı reddeder.
+    if not (below.any() or above.any()):
+        return
+    # Limitler ondalıklı olabilir, tam sayı sütunu önce float yaparız.
+    if pd.api.types.is_integer_dtype(dataframe[col_name]):
+        dataframe[col_name] = dataframe[col_name].astype("float64")
+    dataframe.loc[below, col_name] = low_limit
+    dataframe.loc[above, col_name] = up_limit
 
 
 def hyperparameter_optimization(X, y, classifiers, cv=5):

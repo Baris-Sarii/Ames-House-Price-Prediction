@@ -50,7 +50,7 @@ df_all["NEW_TotalQual"] = df_all[["OverallQual", "OverallCond", "ExterQual", "Ex
 
 # --- 4. DEĞİŞKEN DÖNÜŞÜMLERİ (ENCODING) ---
 df_all = rare_encoder(df_all, 0.01)
-binary_cols = [col for col in df_all.columns if df_all[col].dtype == "O" and df_all[col].nunique() == 2]
+binary_cols = [col for col in df_all.columns if is_text_column(df_all[col]) and df_all[col].nunique() == 2]
 for col in binary_cols: df_all[col] = LabelEncoder().fit_transform(df_all[col])
 
 # One-Hot Encoding ile kategorikleri modele hazır hale getirelim

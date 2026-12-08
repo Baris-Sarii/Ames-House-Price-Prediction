@@ -43,9 +43,7 @@ Bir modeli "iyi" yapan şey algoritmadan ziyade veriye bakış açınızdır. Bu
 
 Kalite derecelerini içeren kategorik değişkenler (`Ex`, `Gd`, `TA`, ...) sıralı sayısal skorlara çevrildi, eksik değerler anlamlı yerlerde `"No"` ile ya da mahalle bazında medyanla dolduruldu.
 
-**Sonuç:** Aşağıdaki grafikte görüleceği üzere, türettiğim değişkenler (`NEW_TotalSF` 1., `NEW_TotalQual` 3., `NEW_HouseAge` 7. sırada) modelin karar verme mekanizmasında üst sıralarda yer alıyor.
-
-> Not: Bu grafik özellik setinin önceki bir sürümüyle üretildi. Güncel betik çalıştırıldığında özellik listesi biraz farklı olabilir.
+**Sonuç:** Aşağıdaki grafikte görüleceği üzere, türettiğim değişkenler (`NEW_TotalSF` 1., `NEW_TotalQual` 3., `NEW_GarageScore` 5., `NEW_TotalBath` 6., `NEW_HouseAge` 9. sırada) final CatBoost modelinin en önemli 10 özelliği arasında yer alıyor. Grafik, güncel betikle üretilmiştir.
 
 ![Feature Importance](./plots/House_Price_Plot_Importance.png)
 
@@ -53,7 +51,24 @@ Kalite derecelerini içeren kategorik değişkenler (`Ex`, `Gd`, `TA`, ...) sır
 
 ## 🏆 Model Karşılaştırması
 
-Lineer modellerden (Linear, Ridge, Lasso, ElasticNet), KNN, SVR ve ağaç tabanlı modellere (CART, Random Forest, GBM) ve gelişmiş Boosting algoritmalarına (XGBoost, LightGBM, CatBoost) kadar **12 farklı modeli** 5-Fold Cross Validation ile `log1p(SalePrice)` üzerinde RMSE metriğiyle karşılaştırıyorum. Sonuçlar betik çalıştırıldığında konsola yazdırılır.
+Lineer modellerden (Linear, Ridge, Lasso, ElasticNet), KNN, SVR ve ağaç tabanlı modellere (CART, Random Forest, GBM) ve gelişmiş Boosting algoritmalarına (XGBoost, LightGBM, CatBoost) kadar **12 farklı modeli** 5-Fold Cross Validation ile `log1p(SalePrice)` üzerinde RMSE metriğiyle karşılaştırıyorum. Sonuçlar betik çalıştırıldığında konsola yazdırılır. Düşük olan daha iyidir.
+
+| # | Model | RMSE (log) |
+| :-: | :--- | :---: |
+| 1 | **CatBoost** | **0.1214** |
+| 2 | GBM | 0.1271 |
+| 3 | LightGBM | 0.1325 |
+| 4 | Ridge | 0.1415 |
+| 5 | Random Forest | 0.1415 |
+| 6 | XGBoost | 0.1426 |
+| 7 | Linear Regression | 0.1530 |
+| 8 | ElasticNet | 0.1770 |
+| 9 | Lasso | 0.1839 |
+| 10 | SVR | 0.1985 |
+| 11 | KNN | 0.2050 |
+| 12 | CART | 0.2090 |
+
+Değerler 5-fold CV ortalamasıdır ve varsayılan parametrelerle elde edilmiştir. `random_state` verilmeyen modellerde (CART, Random Forest, GBM) tekrar çalıştırmada küçük sapmalar olabilir (örneğin CART ikinci çalıştırmada 0.2028 çıktı). CatBoost sabit tohumla çalıştığı için sonucu her seferinde aynıdır.
 
 Final tahmin **CatBoost** ile üretilir (`random_state=42`). Model seçimi şu an koda sabit yazılmıştır, otomatik seçim yoktur.
 
@@ -64,7 +79,7 @@ Final tahmin **CatBoost** ile üretilir (`random_state=42`). Model seçimi şu a
 ## 🧬 Kod Kalitesi
 * **DRY Prensibi:** `helpers.py` sayesinde kod tekrarı azaltıldı.
 * **Modülerlik:** Keşif, yardımcı fonksiyonlar ve modelleme ayrı dosyalarda.
-* **Bağımlılıklar:** `requirements.txt` ile kütüphane listesi paylaşılır (sürümler sabitlenmemiştir).
+* **Tekrarlanabilirlik:** `requirements.txt` içindeki sürümler sabitlenmiştir. Proje Python 3.12 ve bu sürümlerle test edildi. `pandas` 3.x ile çalışmaz (aykırı değer sınırlama adımı tam sayı sütunlara ondalık değer yazamaz), bu yüzden `pandas==2.3.3` kullanılır.
 
 ---
 
